@@ -1,3 +1,4 @@
+onboarding = false
 # Herdr configuration for the WezTerm -> Ghostty + Herdr migration.
 # Ghostty owns rendering and a few OS/window actions; Herdr owns workspaces,
 # tabs, panes, and scrollback editing.

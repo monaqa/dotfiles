@@ -172,7 +172,7 @@ function M.session_id_at_cursor()
 end
 
 function M.open_at_cursor()
-    local path = require("rc.pi_session").path_at_cursor()
+    local path = M.path_at_cursor()
     if not path then
         vim.notify("カーソル下に有効なセッションが存在しません", vim.log.levels.ERROR)
         return
@@ -191,7 +191,7 @@ function M.open_at_cursor()
 
     if not buf and not vim.uv.fs_stat(path) then
         vim.fn.mkdir(vim.fs.dirname(path), "p")
-        local file, err = io.open(path, "w")
+        local file = io.open(path, "w")
         if file then
             file:close()
         elseif not vim.uv.fs_stat(path) then

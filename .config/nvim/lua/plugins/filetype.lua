@@ -29,4 +29,6 @@ plugins:push { "https://github.com/wlangstroth/vim-racket", ft = { "racket" } }
 
 plugins:push { "https://github.com/mityu/vim-applescript", ft = { "applescript" } }
 
+plugins:push { "https://github.com/Julian/lean.nvim" }
+
 return plugins:collect()

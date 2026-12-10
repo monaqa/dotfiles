@@ -45,6 +45,7 @@ mapset.ia("]") {
 ---@field nightly? boolean
 ---@field editable? boolean
 ---@field id? string
+---@field output? string
 
 ---@return modeline
 local function get_modeline()
@@ -179,7 +180,12 @@ mapset.n("@o") {
         local modeline = get_modeline()
         local compiler = output_compiler[modeline.format or "pdf"]
         local objective = resolve_target(modeline)
-        local output_file = vim.fn.fnamemodify(objective, ":r") .. compiler.ext
+        local output_file
+        if modeline.output == nil then
+            output_file = vim.fn.fnamemodify(objective, ":r") .. compiler.ext
+        else
+            output_file = vim.fn.fnamemodify(objective, ":h") .. "/" .. modeline.output
+        end
         vim.cmd([[!open ]] .. output_file)
     end,
 }

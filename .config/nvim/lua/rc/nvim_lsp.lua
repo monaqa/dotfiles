@@ -1,7 +1,6 @@
 -- vim:fdm=marker:fmr=--\ Section,■■
 
 local shorthand = require("monaqa").shorthand
-local logic = require("monaqa").logic
 local create_cmd = shorthand.create_cmd
 local autocmd_vimrc = shorthand.autocmd_vimrc
 local mapset = shorthand.mapset
@@ -10,7 +9,7 @@ local lsp_logdir = vim.fs.joinpath(vim.fn.stdpath("log"), "lsp")
 if not vim.uv.fs_stat(lsp_logdir) then
     vim.fn.mkdir(lsp_logdir, "p")
 end
-vim.lsp.log._set_filename(vim.fs.joinpath(lsp_logdir, vim.fn.strftime("%Y-%m-%d") .. ".log"))
+vim.lsp.log._self.filename = vim.fs.joinpath(lsp_logdir, vim.fn.strftime("%Y-%m-%d") .. ".log")
 
 -- Section1 common config
 vim.lsp.config("*", {
@@ -42,6 +41,9 @@ vim.lsp.enable {
 
 local function start_lsp(server_name)
     local config = vim.deepcopy(vim.lsp.config[server_name])
+    if config == nil then
+        return
+    end
 
     if type(config.root_dir) == "function" then
         config.root_dir(0, function(root_dir)
@@ -279,7 +281,7 @@ autocmd_vimrc("BufWritePre") {
         local client = vim.iter(vim.lsp.get_clients { bufnr = 0 }):find(
         ---@param client vim.lsp.Client
             function(client)
-                return client.supports_method("textDocument/formatting")
+                return client:supports_method("textDocument/formatting")
             end
         )
         if client == nil then

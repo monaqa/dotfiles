@@ -1,8 +1,8 @@
 {
-  "lastChangelogVersion": "1.2.0",
+  "lastChangelogVersion": "1.8.0",
   "deviceId": "669fe785-d12c-439d-b9b6-0ad2735cc4bd",
   "defaultProvider": "openai",
-  "defaultModel": "gpt-6.1-sol",
+  "defaultModel": "gpt-6.2-sol",
   "defaultTools": [
     "read",
     "grep",
