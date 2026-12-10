@@ -21,6 +21,7 @@ vim.filetype.add {
         nim = "nim",
         nu = "nu",
         plist = "xml",
+        qnt = "quint",
         sus = "sus",
         todome = "todome",
         saty = ftdetect_satysfi,

@@ -151,7 +151,8 @@ end
 vim.g.python3_host_prog = (vim.fn.getenv("HOME")) .. "/.local/share/nvim/venv/neovim/bin/python"
 
 if to_bool(vim.fn.executable("nvr")) then
-    local editor = "uv run --script " .. vim.fn.stdpath("config") .. "/remote_editor.py"
+    local uv = vim.fn.expand("~/.local/bin/uv") -- 常にこの uv を使う
+    local editor = uv .. " run --script " .. vim.fn.stdpath("config") .. "/remote_editor.py"
     vim.env.EDITOR = editor
     vim.env.VISUAL = editor
     vim.env.GIT_EDITOR = editor

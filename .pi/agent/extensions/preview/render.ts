@@ -63,9 +63,11 @@ export function renderPage(title: string, items: PreviewItem[], all = false): st
 <body><header><div class="toolbar"><a class="brand" href="#">π <span>PREVIEW</span></a>
 <label><input id="show-details" type="checkbox" ${all ? "checked" : ""}> thinking / tools を表示</label>
 <button type="button" id="print">印刷 / PDF</button></div></header>
+<div class="reader-layout"><aside class="outline-panel"><details open><summary>会話のアウトライン</summary>
+<nav id="outline" aria-label="会話のアウトライン"></nav></details></aside>
 <main><div class="intro"><p class="eyebrow">LOCAL CONVERSATION READER</p><h1 id="preview-title">${escapeHtml(title)}</h1>
 <p id="live-status" role="status">ライブ更新 · 現在のブランチを自動更新します</p></div>
 <div id="messages"></div><noscript>Markdown の表示には JavaScript を有効にしてください。</noscript>
-<footer>Pi · localhost only · 外部画像は読み込みません</footer></main>
+<footer>Pi · localhost only · 外部画像は読み込みません</footer></main></div>
 <script type="application/json" id="preview-data">${data}</script></body></html>`;
 }

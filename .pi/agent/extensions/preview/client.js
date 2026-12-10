@@ -36,6 +36,75 @@
   const messages = document.getElementById("messages");
   const title = document.getElementById("preview-title");
   const status = document.getElementById("live-status");
+  const outline = document.getElementById("outline");
+  function rebuildOutline(items) {
+    const scrollTop = outline.scrollTop;
+    const list = document.createElement("ol");
+    list.className = "outline-turns";
+    let turn = 0;
+    let turnRoot;
+    const normalize = (text) => text.replace(/\s+/g, " ").trim();
+    function excerpt(text, fallback) {
+      const characters = Array.from(normalize(text) || fallback);
+      return characters.slice(0, 60).join("") + (characters.length > 60 ? "…" : "");
+    }
+    function addLink(parent, target, text) {
+      const node = document.createElement("li");
+      const link = document.createElement("a");
+      link.setAttribute("href", `#${target}`);
+      link.textContent = text;
+      node.append(link);
+      parent.append(node);
+      return node;
+    }
+    function addChild(parent, target, text) {
+      if (!parent.list) {
+        parent.list = document.createElement("ol");
+        parent.node.append(parent.list);
+      }
+      return addLink(parent.list, target, text);
+    }
+    function startTurn(article, text) {
+      const node = addLink(list, article.id, `${++turn}. ${excerpt(text, "ユーザの発言")}`);
+      turnRoot = { node, list: null };
+    }
+    items.forEach((item, index) => {
+      if (item.technical) return;
+      const article = messages.children[index];
+      article.id = `preview-message-${index + 1}`;
+      const body = article.children[1];
+      if (item.role === "user") {
+        startTurn(article, body.textContent);
+        return;
+      }
+      if (item.role !== "assistant") return;
+      // Resumed/imported transcripts can start without a user message.
+      if (!turnRoot) startTurn(article, "会話の続き");
+      const text = Array.from(body.childNodes, (node) => node.textContent).join(" ");
+      const reply = addChild(turnRoot, article.id, `Assistant: ${excerpt(text, "応答")}`);
+      // Each utterance owns its headings; a later reply must not inherit the
+      // previous reply's final heading level.
+      const stack = [{ level: 0, node: reply, list: null }];
+      // Read actual rendered headings: fenced code and thinking/tool text must
+      // not become outline entries. Generated IDs also disambiguate repeats.
+      body.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((heading, headingIndex) => {
+        heading.id = `preview-heading-${index + 1}-${headingIndex + 1}`;
+        const level = Number(heading.tagName.slice(1));
+        while (stack.length > 1 && stack.at(-1).level >= level) stack.pop();
+        const parent = stack.at(-1);
+        const node = addChild(parent, heading.id, normalize(heading.textContent) || "（無題の見出し）");
+        stack.push({ level, node, list: null });
+      });
+    });
+    if (list.children.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "会話が追加されると表示されます。";
+      outline.replaceChildren(empty);
+    } else {
+      outline.replaceChildren(list);
+    }
+    outline.scrollTop = scrollTop;
+  }
   let renderedItems = [];
   function renderItems(items) {
     // Keep unchanged messages in place (selection and code-block scroll survive
@@ -71,6 +140,7 @@
       messages.append(empty);
     }
     renderedItems = items;
+    rebuildOutline(items);
   }
   const initial = { title: title.textContent, items: JSON.parse(document.getElementById("preview-data").textContent) };
   renderItems(initial.items);

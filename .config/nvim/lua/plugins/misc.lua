@@ -248,18 +248,18 @@ plugins:push {
     },
 }
 
-plugins:push {
-    "https://github.com/iamcco/markdown-preview.nvim",
-    ft = { "markdown", "mdx" },
-    run = ":call mkdp#util#install()",
-    config = function()
-        vim.g.mkdp_markdown_css = vim.fn.expand("~/.config/nvim/resource/github-markdown-light.css")
-        vim.g.mkdp_auto_close = 0
-        vim.g.mkdp_preview_options = {
-            disable_sync_scroll = 1,
-        }
-    end,
-}
+-- plugins:push {
+--     "https://github.com/iamcco/markdown-preview.nvim",
+--     ft = { "markdown", "mdx" },
+--     run = ":call mkdp#util#install()",
+--     config = function()
+--         vim.g.mkdp_markdown_css = vim.fn.expand("~/.config/nvim/resource/github-markdown-light.css")
+--         vim.g.mkdp_auto_close = 0
+--         vim.g.mkdp_preview_options = {
+--             disable_sync_scroll = 1,
+--         }
+--     end,
+-- }
 
 plugins:push {
     "https://github.com/vinnymeller/swagger-preview.nvim",

@@ -44,7 +44,9 @@ vim.cmd([[
     xnoremap <buffer> L "lc[<C-r>=substitute(getreg("l"), '\n', '', 'g')<CR>](<C-r>=substitute(getreg("+"), '\n', '', 'g')<CR>)<Esc>
 ]])
 
-vim.opt_local.shiftwidth = 4
+local docs_root = vim.fs.root(0, { "mkdocs.yml", "zensical.toml" })
+vim.opt_local.shiftwidth = docs_root and 4 or 2
+
 vim.opt_local.foldmethod = "expr"
 vim.opt_local.foldexpr = "MarkdownLevel(v:lnum)"
 vim.opt_local.suffixesadd:append(".md")
@@ -65,7 +67,7 @@ vim.opt_local.formatoptions:remove("c")
 vim.opt_local.formatoptions:append("j")
 vim.opt_local.formatoptions:append("r")
 
-mapset.n("@o") { "<Cmd>MarkdownPreview<CR>" }
+mapset.n("@o") { "<Cmd>!open %<CR>" }
 
 create_cmd("CorrectLinks") {
     desc = [[Typst 形式のリンクを Markdown 形式に直す]],

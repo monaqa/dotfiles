@@ -1164,6 +1164,57 @@ mapset.n("gF") {
     "<Cmd>!open <cfile><CR>",
 }
 
+local function yank_filename(fexpr, line1, line2)
+    local file = vim.fn.expand(fexpr)
+    local content
+
+    if line2 ~= nil then
+        local line_s = logic.ifexpr(line1 < line2, line1, line2)
+        local line_e = logic.ifexpr(line1 > line2, line1, line2)
+        if line_s == line_e then
+            content = file .. ":" .. tostring(line_s)
+        else
+            content = file .. ":" .. tostring(line_s) .. "-" .. tostring(line_e)
+        end
+    elseif line1 ~= nil then
+        content = file .. ":" .. tostring(line1)
+    else
+        content = file
+    end
+
+    vim.fn.setreg("+", content)
+    vim.notify("Copied: " .. content)
+end
+
+mapset.n("mf") {
+    desc = [[現在の相対ファイルパスをコピーする]],
+    function()
+        yank_filename("%:.")
+    end
+}
+mapset.n("mF") {
+    desc = [[現在の絶対ファイルパスをコピーする]],
+    function()
+        yank_filename("%:p")
+    end,
+}
+mapset.x("mf") {
+    desc = [[現在の相対ファイルパス + 行番号をコピーする]],
+    function()
+        local line1 = vim.fn.getcurpos()[2]
+        local line2 = vim.fn.getpos("v")[2]
+        yank_filename("%", line1, line2)
+    end,
+}
+mapset.x("mF") {
+    desc = [[現在の絶対ファイルパス + 行番号をコピーする]],
+    function()
+        local line1 = vim.fn.getcurpos()[2]
+        local line2 = vim.fn.getpos("v")[2]
+        yank_filename("%:p", line1, line2)
+    end,
+}
+
 -- mapset.n("<LeftMouse>") {
 --     function() end,
 -- }

@@ -105,7 +105,8 @@ create_cmd("RemoveUnwantedSpaces") {
     end,
 }
 
-create_cmd("YankCurrentFileName") { [[let @+ = expand("%:p")]] }
+-- 今後は `mf` を使っていこう
+-- create_cmd("YankCurrentFileName") { [[let @+ = expand("%:p")]] }
 
 create_cmd("Compress") {
     desc = [[空行を消す]],

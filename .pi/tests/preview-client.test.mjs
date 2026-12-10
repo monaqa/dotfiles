@@ -8,7 +8,7 @@ const item = (text) => ({ role: "assistant", text, technical: false });
 
 // Minimal DOM/timer harness: exercise live-update behavior without a browser or
 // a socket. Markdown parsing itself is intentionally stubbed, not tested here.
-function browser(initialItems) {
+function browser(initialItems, markup = (text) => [text]) {
   class Element {
     constructor(tagName = "div") {
       this.tagName = tagName.toUpperCase();
@@ -18,16 +18,34 @@ function browser(initialItems) {
       this.events = {};
       if (tagName === "template") this.content = new Element("fragment");
     }
+    get textContent() { return this._text + this.children.map((child) => child.textContent).join(""); }
+    set textContent(text) { this._text = text; this.children = []; }
     get childNodes() { return this.children; }
     get lastElementChild() { return this.children.at(-1); }
     append(...nodes) { for (const node of nodes) { node.parent = this; this.children.push(node); } }
-    replaceChildren() { this.children = []; }
+    replaceChildren(...nodes) { this.textContent = ""; this.append(...nodes); }
     remove() { this.parent.children.splice(this.parent.children.indexOf(this), 1); }
-    set innerHTML(text) { this.content.append({ nodeType: 3, textContent: text }); }
-    setAttribute() {}
+    set innerHTML(text) {
+      for (const descriptor of markup(text)) {
+        if (typeof descriptor === "string") {
+          this.content.append({ nodeType: 3, textContent: descriptor });
+        } else {
+          const element = new Element(descriptor.tag);
+          element.append({ nodeType: 3, textContent: descriptor.text });
+          this.content.append(element);
+        }
+      }
+    }
+    setAttribute(key, value) { (this.attributes ??= {})[key] = value; }
+    getAttribute(key) { return this.attributes?.[key] ?? null; }
+    querySelectorAll(selector) {
+      const tags = selector.toUpperCase().split(",").map((tag) => tag.trim());
+      return this.children.flatMap((child) => child.nodeType === 1
+        ? [...(tags.includes(child.tagName) ? [child] : []), ...child.querySelectorAll(selector)] : []);
+    }
     addEventListener(event, handler) { this.events[event] = handler; }
   }
-  const ids = Object.fromEntries(["messages", "preview-title", "preview-data", "live-status", "print", "show-details"].map((id) => [id, new Element()]));
+  const ids = Object.fromEntries(["messages", "preview-title", "preview-data", "live-status", "print", "show-details", "outline"].map((id) => [id, new Element()]));
   ids["preview-title"].textContent = "initial title";
   ids["preview-data"].textContent = JSON.stringify(initialItems);
   ids["show-details"].checked = true;
@@ -126,4 +144,98 @@ test("hidden tabs pause polling and refresh immediately when visible again", asy
   assert.equal(b.ids.messages.children.length, 1);
   await b.tick();
   assert.equal(b.requests.length, 2);
+});
+
+function outlineEntries(b) {
+  const describe = (li) => ({
+    label: li.children[0].textContent,
+    href: li.children[0].getAttribute("href"),
+    children: li.children[1]?.children.map(describe) ?? [],
+  });
+  return b.ids.outline.children[0].children.map(describe);
+}
+
+const user = (text) => ({ role: "user", text, technical: false });
+
+test("outline groups a user and all replies, nesting assistant headings by level", () => {
+  const markup = (text) => ({
+    question: [{ tag: "h1", text: "最初の質問" }],
+    answer: [
+      { tag: "h2", text: "導入" },
+      { tag: "h4", text: "手順" },
+      { tag: "pre", text: "# コード中の見出しではない" },
+    ],
+    continuation: [{ tag: "h3", text: "補足" }, { tag: "h2", text: "導入" }],
+  }[text] ?? [text]);
+  const b = browser([
+    user("question"), item("answer"),
+    { role: "thinking", text: "# 思考", technical: true },
+    { role: "call: bash", text: "# ツール", technical: true },
+    item("continuation"), user("次の質問（応答待ち）"),
+  ], markup);
+  assert.deepEqual(outlineEntries(b), [
+    { label: "1. 最初の質問", href: "#preview-message-1", children: [
+      { label: "Assistant: 導入 手順 # コード中の見出しではない", href: "#preview-message-2", children: [
+        { label: "導入", href: "#preview-heading-2-1", children: [
+          { label: "手順", href: "#preview-heading-2-2", children: [] },
+        ] },
+      ] },
+      { label: "Assistant: 補足 導入", href: "#preview-message-5", children: [
+        { label: "補足", href: "#preview-heading-5-1", children: [] },
+        { label: "導入", href: "#preview-heading-5-2", children: [] },
+      ] },
+    ] },
+    { label: "2. 次の質問（応答待ち）", href: "#preview-message-6", children: [] },
+  ]);
+  // Every link targets a real, unique message or sanitized heading element.
+  const links = b.ids.outline.querySelectorAll("a");
+  const targets = b.ids.messages.querySelectorAll("article, h1, h2, h3, h4, h5, h6");
+  const targetIds = targets.map((node) => node.id).filter(Boolean);
+  assert.equal(new Set(targetIds).size, targetIds.length);
+  for (const link of links) assert.ok(targetIds.includes(link.getAttribute("href").slice(1)));
+});
+
+test("outline updates for new replies and branch navigation, retaining its scroll position", async () => {
+  const markup = (text) => text.startsWith("heading:") ? [{ tag: "h2", text: text.slice(8) }] : [text];
+  const first = user("最初の質問");
+  const b = browser([first], markup);
+  b.ids.outline.scrollTop = 42;
+  b.snapshot({ title: "title", items: [first, item("heading:追加の見出し")] });
+  await b.tick();
+  assert.equal(outlineEntries(b)[0].children[0].label, "Assistant: 追加の見出し");
+  assert.equal(outlineEntries(b)[0].children[0].children[0].label, "追加の見出し");
+  assert.equal(b.ids.outline.scrollTop, 42);
+  const anchor = outlineEntries(b)[0].children[0].href;
+  b.snapshot({ title: "title", items: [first, item("heading:追加の見出し"), user("見出しのない返答"), item("plain reply")] });
+  await b.tick();
+  assert.equal(outlineEntries(b)[0].children[0].href, anchor);
+  assert.equal(outlineEntries(b).length, 2);
+  assert.deepEqual(outlineEntries(b)[1].children, [
+    { label: "Assistant: plain reply", href: "#preview-message-4", children: [] },
+  ]);
+  b.snapshot({ title: "title", items: [user("別のブランチ"), item("heading:別の見出し")] });
+  await b.tick();
+  assert.equal(outlineEntries(b).length, 1);
+  assert.equal(outlineEntries(b)[0].label, "1. 別のブランチ");
+  assert.equal(outlineEntries(b)[0].children[0].label, "Assistant: 別の見出し");
+  assert.equal(outlineEntries(b)[0].children[0].children[0].label, "別の見出し");
+});
+
+test("outline handles empty conversations, leading assistants, and long untrusted labels", () => {
+  assert.match(browser([]).ids.outline.textContent, /会話が追加されると/);
+  const leading = browser([item("intro")]);
+  assert.equal(outlineEntries(leading)[0].label, "1. 会話の続き");
+  const text = '<script>alert("xss")</script>\n' + "長い質問".repeat(30);
+  const b = browser([user(text)]);
+  const link = b.ids.outline.querySelectorAll("a")[0];
+  assert.ok(link.textContent.startsWith('1. <script>alert("xss")</script> '));
+  assert.ok(link.textContent.endsWith("…"));
+  assert.equal(link.children.length, 0, "labels must be text, not injected HTML");
+  const assistant = browser([user("質問"), item(text)]);
+  const reply = assistant.ids.outline.querySelectorAll("a")[1];
+  assert.ok(reply.textContent.startsWith('Assistant: <script>alert("xss")</script> '));
+  assert.ok(reply.textContent.endsWith("…"));
+  assert.equal(Array.from(reply.textContent.slice("Assistant: ".length)).length, 61);
+  assert.equal(reply.children.length, 0);
+  assert.equal(reply.getAttribute("href"), "#preview-message-2");
 });
