@@ -111,7 +111,7 @@
     item: (ident) @_cmd_name
     (group (string) @text.uri)
     )
-  (content (_) @text.reference (#set! priority 99))
+  (content (_) @text.reference (#set! priority 110))
   (#eq? @_cmd_name "link")
   )
 

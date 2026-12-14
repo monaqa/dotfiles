@@ -9,7 +9,9 @@ local lsp_logdir = vim.fs.joinpath(vim.fn.stdpath("log"), "lsp")
 if not vim.uv.fs_stat(lsp_logdir) then
     vim.fn.mkdir(lsp_logdir, "p")
 end
-vim.lsp.log._self.filename = vim.fs.joinpath(lsp_logdir, vim.fn.strftime("%Y-%m-%d") .. ".log")
+if vim.lsp.log._self ~= nil then
+    vim.lsp.log._self.filename = vim.fs.joinpath(lsp_logdir, vim.fn.strftime("%Y-%m-%d") .. ".log")
+end
 
 -- Section1 common config
 vim.lsp.config("*", {

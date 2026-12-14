@@ -164,7 +164,6 @@ function __open_download
         echo "open ~/Downloads/$d"
     end
 end
-abbr -a vdown "nvim oil://~/Downloads/"
 abbr -a odown --function __nvim_open_download
 
 # }}}
@@ -183,8 +182,6 @@ abbr -a gs "git swim"
 abbr -a gst "git stash"
 abbr -a gsm "git switch (git mom)"
 abbr -a gsc "git switch -c"
-
-abbr -a ta "nvim -c 'Gina log --all --graph'"
 
 function __ghq_list_fuzzy
     if set -l d ( ghq list | $FUZZY_FINDER ) && test -n "$d"
@@ -210,7 +207,7 @@ abbr -a ghgv "gh gist list | $FUZZY_FINDER | awk '{print \$1}' | xargs -I{} gh g
 alias edit "$EDITOR"
 function choose_editor
     if test "$EDITOR" = nvim
-        echo nvim
+        echo nvim-nightly
     else
         echo edit
     end
