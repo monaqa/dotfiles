@@ -1,0 +1,24 @@
+# Terminal colors from ../wezterm/colorimetry.lua (Ghostty theme format).
+background = #1e212b
+foreground = #e0ded7
+cursor-color = #b3b1aa
+cursor-text = #1e212b
+selection-background = #464364
+selection-foreground = #f5d1f3
+
+palette = 0=#272a35
+palette = 1=#ce828e
+palette = 2=#90c183
+palette = 3=#c9b054
+palette = 4=#88b6e5
+palette = 5=#bf84ba
+palette = 6=#75c1bc
+palette = 7=#9e9b94
+palette = 8=#88867f
+palette = 9=#ce828e
+palette = 10=#add59d
+palette = 11=#dcc778
+palette = 12=#a6cbf5
+palette = 13=#e3b7e0
+palette = 14=#99d5cf
+palette = 15=#cac7c0

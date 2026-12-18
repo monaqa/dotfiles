@@ -5,6 +5,10 @@ local tree = monaqa.tree
 local pi_terminal_bufid = nil
 local pi_session_buffers = {}
 
+local function start_pi_terminal(cmd)
+    return vim.fn.jobstart(cmd, { term = true, env = { PI_PROGRAM_STATUS = "1" } })
+end
+
 local function pi_terminal_alive(buf)
     return buf and vim.api.nvim_buf_is_valid(buf)
         and vim.bo[buf].buftype == "terminal"
@@ -112,10 +116,7 @@ function M.open(meta)
         vim.cmd.buffer { pi_terminal_bufid }
     else
         vim.cmd.enew()
-        vim.fn.jobstart(
-            { "fish", "-c", "exec pi" .. (meta.args == "" and "" or " " .. meta.args) },
-            { term = true }
-        )
+        start_pi_terminal { "fish", "-c", "exec pi" .. (meta.args == "" and "" or " " .. meta.args) }
         pi_terminal_bufid = vim.api.nvim_get_current_buf()
         vim.b[pi_terminal_bufid].pi_terminal = true
         map_pi_keys(pi_terminal_bufid)
@@ -207,7 +208,7 @@ function M.open_at_cursor()
     end
 
     vim.cmd.enew()
-    local job = vim.fn.jobstart({ "pi", "--session", path }, { term = true })
+    local job = start_pi_terminal { "pi", "--session", path }
     if job <= 0 then
         vim.notify("Pi の起動に失敗しました", vim.log.levels.ERROR)
         return

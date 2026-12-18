@@ -494,3 +494,14 @@ autocmd_vimrc("BufWritePost") {
         vim.cmd.mkspell { bang = true, mods = { silent = true }, args = { "%" } }
     end,
 }
+
+-- §§1 terminal
+
+autocmd_vimrc("TermRequest") {
+    callback = function(ev)
+        local seq = ev.data.sequence
+        if seq:match("^\27%]7501;") then
+            vim.api.nvim_ui_send(seq .. ev.data.terminator)
+        end
+    end
+}
