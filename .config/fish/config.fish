@@ -61,7 +61,7 @@ function __auto_source_venv --on-variable PWD --description "Activate/Deactivate
         end
     end
     # If virtualenv activated but we are not in a git directory, deactivate.
-    if test -n "$VIRTUAL_ENV"
+    if test -n "$VIRTUAL_ENV"; and functions -q deactivate
         deactivate
     end
 end
@@ -400,6 +400,34 @@ set -gx PATH "/Users/monaqa/.local/bin" $PATH
 # Added by LM Studio CLI (lms)
 set -gx PATH $PATH /Users/monaqa/.lmstudio/bin
 # End of LM Studio CLI section
+
+if status is-interactive
+    __auto_source_venv
+    __auto_setenv
+end
+
+function rex-watch --description "Run a command and report its status to Rex"
+    if not set -q argv[1]
+        printf 'Usage: rex-watch COMMAND [ARG ...]\n' >&2
+        return 2
+    end
+
+    if not set -q REX_BLOCK; or not test -t 1
+        $argv
+        return $status
+    end
+
+    set -l report '\e]7501;id=fish-command:app=fish:state=%s\e\\'
+    printf "$report" working
+    $argv
+    set -l exit_code $status
+    if test "$exit_code" -eq 0
+        printf "$report" done
+    else
+        printf "$report" error
+    end
+    return $exit_code
+end
 
 # Rex uses the shell's OSC 0 title when Prefer generated titles is off.
 if status is-interactive; and set -q REX_BLOCK

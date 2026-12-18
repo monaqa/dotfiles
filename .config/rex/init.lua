@@ -23,18 +23,6 @@ local function home_shell_layout()
 end
 
 rex.action {
-    name = "new_tab_home",
-    title = "New Tab at Home",
-    run = function(ctx)
-        if not ctx.session_id or ctx.server then
-            rex.client.queue("client.tab.new")
-            return
-        end
-        assert(rex.session.new_window { layout = home_shell_layout() })
-    end,
-}
-
-rex.action {
     name = "new_named_session",
     title = "New Named Session at Home",
     run = function(ctx)
@@ -145,7 +133,6 @@ rex.bind("cmd+ctrl+[Digit0]", "client.font.reset")
 rex.bind("cmd+[Minus]", "client.font.decrease")
 rex.bind("cmd+shift+[Semicolon]", "client.font.increase")
 
-rex.bind("cmd+[KeyT]", "new_tab_home")
 rex.bind("cmd+shift+[KeyT]", "new_named_session")
 rex.bind("cmd+[KeyS]", "session.switch")
 rex.bind("cmd+[KeyJ]", "session.next")
