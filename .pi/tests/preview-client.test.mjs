@@ -8,7 +8,7 @@ const item = (text) => ({ role: "assistant", text, technical: false });
 
 // Minimal DOM/timer harness: exercise live-update behavior without a browser or
 // a socket. Markdown parsing itself is intentionally stubbed, not tested here.
-function browser(initialItems, markup = (text) => [text]) {
+function browser(initialItems, markup = (text) => [text], navigator = {}) {
   class Element {
     constructor(tagName = "div") {
       this.tagName = tagName.toUpperCase();
@@ -25,6 +25,15 @@ function browser(initialItems, markup = (text) => [text]) {
     append(...nodes) { for (const node of nodes) { node.parent = this; this.children.push(node); } }
     replaceChildren(...nodes) { this.textContent = ""; this.append(...nodes); }
     remove() { this.parent.children.splice(this.parent.children.indexOf(this), 1); }
+    get innerText() { return this._text + this.children.map((child) => child.innerText ?? child.textContent).join("\n"); }
+    get innerHTML() {
+      const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      return escape(this._text) + this.children.map((child) => {
+        if (child.nodeType === 3) return escape(child.textContent);
+        const tag = child.tagName.toLowerCase();
+        return `<${tag}>${child.innerHTML}</${tag}>`;
+      }).join("");
+    }
     set innerHTML(text) {
       for (const descriptor of markup(text)) {
         if (typeof descriptor === "string") {
@@ -69,10 +78,11 @@ function browser(initialItems, markup = (text) => [text]) {
   const timers = new Map();
   let timerId = 0;
   runInNewContext(source, {
-    document, window, Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 }, URL,
+    document, window, navigator, Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 }, URL, Blob,
+    ClipboardItem: class { constructor(data) { this.data = data; } },
     marked: { parse: (text) => text },
     AbortSignal: { timeout: () => undefined },
-    setTimeout: (handler) => { timers.set(++timerId, handler); return timerId; },
+    setTimeout: (handler, delay) => { timers.set(++timerId, { handler, delay }); return timerId; },
     clearTimeout: (id) => timers.delete(id),
     fetch: async (url, options) => {
       requests.push({ url, options });
@@ -84,9 +94,10 @@ function browser(initialItems, markup = (text) => [text]) {
     ids, document, window, scrolls, requests,
     snapshot(value) { nextSnapshot = value; },
     offline(value) { fail = value; },
-    async tick() {
-      assert.equal(timers.size, 1, "only one poll should be scheduled");
-      const [id, handler] = timers.entries().next().value;
+    async tick(delay = 1000) {
+      const pending = [...timers].filter(([, timer]) => timer.delay === delay);
+      assert.equal(pending.length, 1, `expected one timer at ${delay} ms`);
+      const [id, { handler }] = pending[0];
       timers.delete(id);
       await handler();
     },
@@ -156,6 +167,69 @@ function outlineEntries(b) {
 }
 
 const user = (text) => ({ role: "user", text, technical: false });
+
+test("copy buttons write only the selected utterance's Markdown, including on live branch changes", async () => {
+  const question = user("**質問**");
+  const reply = item("## 回答\n\n```js\nconst x = 1;\n```\n");
+  const replacement = item("# 別ブランチの回答");
+  const technical = { role: "thinking", text: "private reasoning", technical: true };
+  const copied = [];
+  const b = browser([question, technical, reply], () => [{ tag: "p", text: "表示用本文" }], {
+    clipboard: { async writeText(text) { copied.push(text); } },
+  });
+  const [questionButton, , replyButton] = b.ids.messages.querySelectorAll("button");
+  assert.equal(b.ids.messages.querySelectorAll("button").length, 4);
+  assert.equal(replyButton.type, "button");
+  await replyButton.events.click();
+  assert.deepEqual(copied, [reply.text]);
+  assert.equal(replyButton.textContent, "コピーしました");
+  assert.equal(questionButton.textContent, "Markdown をコピー");
+  await b.tick(2000);
+  assert.equal(replyButton.textContent, "Markdown をコピー");
+  await questionButton.events.click();
+  b.snapshot({ title: "branch", items: [question, replacement] });
+  await b.tick();
+  const [retainedButton, , newButton] = b.ids.messages.querySelectorAll("button");
+  assert.equal(retainedButton, questionButton);
+  await newButton.events.click();
+  assert.deepEqual(copied, [reply.text, question.text, replacement.text]);
+});
+
+test("rich copy writes sanitized HTML and rendered plain text for just the selected utterance", async () => {
+  const copied = [];
+  const b = browser([user("別の発言"), item("**回答**")], (text) => text === "**回答**" ? [
+    { tag: "h2", text: "回答" },
+    { tag: "strong", text: "太字 & 強調" },
+    { tag: "script", text: "discard me" },
+  ] : [text], {
+    clipboard: { async write(items) { copied.push(...items); } },
+  });
+  const [, , , button] = b.ids.messages.querySelectorAll("button");
+  assert.equal(button.textContent, "書式付きでコピー");
+  await button.events.click();
+  assert.equal(copied.length, 1);
+  const { data } = copied[0];
+  assert.deepEqual(Object.keys(data).sort(), ["text/html", "text/plain"]);
+  assert.equal(data["text/html"].type, "text/html");
+  assert.equal(await data["text/html"].text(), "<h2>回答</h2><strong>太字 &amp; 強調</strong>");
+  assert.equal(data["text/plain"].type, "text/plain");
+  assert.equal(await data["text/plain"].text(), "回答\n太字 & 強調");
+  assert.equal(button.textContent, "コピーしました");
+});
+
+test("copy buttons report failure when clipboard access is denied or unavailable", async () => {
+  const deny = async () => { throw new Error("denied"); };
+  for (const navigator of [{ clipboard: { writeText: deny, write: deny } }, {}]) {
+    const b = browser([item("reply")], undefined, navigator);
+    for (const button of b.ids.messages.querySelectorAll("button")) {
+      const idleLabel = button.textContent;
+      await button.events.click();
+      assert.equal(button.textContent, "コピーできませんでした");
+      await b.tick(2000);
+      assert.equal(button.textContent, idleLabel);
+    }
+  }
+});
 
 test("outline groups a user and all replies, nesting assistant headings by level", () => {
   const markup = (text) => ({

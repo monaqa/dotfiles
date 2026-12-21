@@ -29,7 +29,11 @@ h1 { line-height: 1.4; font-size: 30px; letter-spacing: -.02em; }
 .intro > p:last-child, footer { color: var(--muted); font-size: 12px; }
 .message { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px 30px; margin: 20px 0; }
 .user { border-left: 3px solid var(--accent); }
-.role { font-size: 11px; text-transform: uppercase; font-weight: 750; letter-spacing: .12em; color: var(--accent); margin-bottom: 14px; }
+.message-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.role { font-size: 11px; text-transform: uppercase; font-weight: 750; letter-spacing: .12em; color: var(--accent); }
+.copy-actions { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.copy-actions button { padding: 3px 8px; font-size: 12px; }
+.copy-actions button:hover, .copy-actions button:focus-visible { background: var(--code); }
 .technical { border-style: dashed; font-size: 13px; }
 .technical .role { color: var(--muted); }
 body:not(:has(#show-details:checked)) .technical { display: none; }
@@ -56,4 +60,4 @@ footer { text-align: center; padding: 36px 0 12px; }
 @media (max-width: 960px) { .reader-layout { display: block; max-width: 900px; } .outline-panel { position: static; margin-top: 24px; padding: 0 28px; } #outline { max-height: 35dvh; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (max-width: 600px) { main { padding: 24px 14px; } .message { padding: 20px 18px; } .toolbar { padding: 10px 14px; gap: 12px; flex-wrap: wrap; } .brand span { display: none; } .outline-panel { padding: 0 14px; } h1 { font-size: 24px; } }
-@media print { :root { color-scheme: light; --bg: white; --card: white; --fg: black; --muted: #555; --line: #ccc; --accent: #24534d; --code: #f4f4f4; } header, footer, .outline-panel { display: none; } .reader-layout { display: block; } main { max-width: none; padding: 0; } .message { border-radius: 0; } pre { white-space: pre-wrap; } }
+@media print { :root { color-scheme: light; --bg: white; --card: white; --fg: black; --muted: #555; --line: #ccc; --accent: #24534d; --code: #f4f4f4; } header, footer, .outline-panel, .copy-actions { display: none; } .reader-layout { display: block; } main { max-width: none; padding: 0; } .message { border-radius: 0; } pre { white-space: pre-wrap; } }

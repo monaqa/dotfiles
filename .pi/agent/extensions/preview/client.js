@@ -37,6 +37,31 @@
   const title = document.getElementById("preview-title");
   const status = document.getElementById("live-status");
   const outline = document.getElementById("outline");
+  function copyButton(idleLabel, write) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const label = document.createElement("span");
+    label.setAttribute("aria-live", "polite");
+    label.textContent = idleLabel;
+    button.append(label);
+    let reset;
+    let copying = false;
+    button.addEventListener("click", async () => {
+      if (copying) return;
+      copying = true;
+      clearTimeout(reset);
+      try {
+        await write();
+        label.textContent = "コピーしました";
+      } catch {
+        label.textContent = "コピーできませんでした";
+      } finally {
+        copying = false;
+        reset = setTimeout(() => { label.textContent = idleLabel; }, 2000);
+      }
+    });
+    return button;
+  }
   function rebuildOutline(items) {
     const scrollTop = outline.scrollTop;
     const list = document.createElement("ol");
@@ -117,9 +142,12 @@
     for (const item of items.slice(shared)) {
       const article = document.createElement("article");
       article.className = `message ${item.technical ? "technical" : item.role === "user" ? "user" : "assistant"}`;
+      const meta = document.createElement("div");
+      meta.className = "message-meta";
       const label = document.createElement("div");
       label.className = "role";
       label.textContent = item.role;
+      meta.append(label);
       const body = document.createElement("div");
       body.className = "markdown";
       if (item.technical) {
@@ -130,8 +158,19 @@
         const template = document.createElement("template");
         template.innerHTML = marked.parse(item.text, { gfm: true, breaks: false });
         for (const child of template.content.childNodes) copySafe(child, body);
+        const actions = document.createElement("div");
+        actions.className = "copy-actions";
+        actions.append(
+          copyButton("Markdown をコピー", () => navigator.clipboard.writeText(item.text)),
+          copyButton("書式付きでコピー", () => navigator.clipboard.write([new ClipboardItem({
+            // Clipboard HTML must come from the sanitized DOM, not the parser output.
+            "text/html": new Blob([body.innerHTML], { type: "text/html" }),
+            "text/plain": new Blob([body.innerText], { type: "text/plain" }),
+          })])),
+        );
+        meta.append(actions);
       }
-      article.append(label, body);
+      article.append(meta, body);
       messages.append(article);
     }
     if (items.length === 0) {
