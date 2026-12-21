@@ -431,28 +431,27 @@ end
 
 # Rex uses the shell's OSC 0 title when Prefer generated titles is off.
 if status is-interactive; and set -q REX_BLOCK
-    set -g __rex_ghq_roots (command ghq root --all 2>/dev/null | path resolve)
+    set -g __rex_ghq_roots (command ghq root --all 2>/dev/null | path normalize)
 
     function fish_title
-        set -l cwd (path resolve -- "$PWD")
         for root in $__rex_ghq_roots
             set -l prefix (string escape --style=regex -- (string trim -r -c / -- "$root"))
-            string match -qr -- "^$prefix/" "$cwd"; or continue
+            string match -qr -- "^$prefix/" "$PWD"; or continue
 
-            set -l repo (command git rev-parse --show-toplevel 2>/dev/null)
-            string match -qr -- "^$prefix/" "$repo"; or continue
-
-            set -l dir (path basename -- "$repo")
-            if test "$cwd" != "$repo"
-                set dir "$dir/"(path basename -- "$cwd")
+            set -l repo (command git rev-parse --show-toplevel 2>/dev/null); or break
+            set -l dir "$PWD"
+            # Git returns a physical path; keep the ghq entry's logical name.
+            while string match -qr -- "^$prefix/" "$dir"
+                if test "$(path resolve -- "$dir")" = "$repo"
+                    set -l title (path basename -- "$dir")
+                    if test "$dir" != "$PWD"
+                        set title "$title/"(path basename -- "$PWD")
+                    end
+                    string replace -ar '[[:cntrl:]]' '' -- "$title"
+                    return
+                end
+                set dir (path dirname -- "$dir")
             end
-
-            set -l program fish
-            if set -q argv[1]; and printf '%s\n' "$argv[1]" | read --tokenize --array -l words; and set -q words[1]
-                set program (path basename -- "$words[1]")
-            end
-            string replace -ar '[[:cntrl:]]' '' -- "$program · $dir"
-            return
         end
 
         # Clear the shell title so Rex can fall back to its generated title.

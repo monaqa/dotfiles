@@ -36,7 +36,7 @@ Rex.app を起動し、`rex config check`、`rex config reload` の順に実行�
 
 ### タブタイトル
 
-このリポジトリの [fish 設定](../fish/config.fish)を使う Rex のタブでは、ghq 配下の Git リポジトリにいるとき、`nvim · dotfiles/lua` のようにコマンド名・リポジトリ名・現在のディレクトリ名を表示します。リポジトリ直下では `fish · dotfiles` のようにディレクトリ名を重ねず、ghq の管理外では Rex の自動生成に戻します。
+このリポジトリの [fish 設定](../fish/config.fish)を使う Rex のタブでは、ghq 配下の Git リポジトリにいるとき、`dotfiles/lua` のようにリポジトリ名と現在のディレクトリ名だけを表示します。リポジトリ直下では `dotfiles` と表示します。`~/ghq/local/monaqa/scores` のようなシンボリックリンク経由では、リンク名の `scores` を使います。ghq の管理外では Rex の自動生成に戻します。
 
 **Prefer generated titles** をオフにしてから、新しい fish タブを開いてください。タイトルは fish のプロンプト表示時とコマンド実行前に更新されます。実行中のアプリが独自のタイトルを設定すると、そちらが表示されることがあります。
 
